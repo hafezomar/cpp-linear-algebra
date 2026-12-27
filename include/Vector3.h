@@ -1,5 +1,7 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
+#include <cassert>
 #include <iostream>
 
 class Vector3
@@ -18,6 +20,13 @@ public:
     void print() const
     {
         std::cout << "V(" << m_x << ", " << m_y << ", " << m_z << ")\n";
+    }
+
+    bool isEqual(const Vector3& o) const
+    {
+        return std::abs(m_x - o.m_x) < 1e-9
+            && std::abs(m_y - o.m_y) < 1e-9
+            && std::abs(m_z - o.m_z) < 1e-9;
     }
 
     Vector3 add(const Vector3& other) const
@@ -48,5 +57,21 @@ public:
     double length() const
     {
         return std::sqrt(dot(*this));
+    }
+
+    double angle(const Vector3& other) const
+    {
+        const double lenProduct = length() * other.length();
+        assert(lenProduct > 0.0 && "angle undefined for zero vector");
+
+        const double cosTheta = std::clamp(dot(other) / lenProduct, -1.0, 1.0);
+        return std::acos(cosTheta);
+    }
+
+    Vector3 normalize() const
+    {
+        const double len = length(); 
+        assert(len > 0.0 && "cannot normalize zero length vector");
+        return scale(1.0/len);
     }
 };
