@@ -1,4 +1,6 @@
 #include "../include/Vector3.h"
+#include "../include/Matrix.h"
+#include "../include/InputValidation.h"
 #include <iostream>
 
 constexpr double pi{ 3.14159265358979323846 };
@@ -19,33 +21,23 @@ enum class MenuOption
 
 Vector3 getVector3()
 {
-    double x{}, y{}, z{};
-    std::cout << "Enter x y z: ";
-    std::cin >> x >> y >> z;
+    double x { getNumber(-1e9, 1e9, "Enter the x-component: ") };
+    double y { getNumber(-1e9, 1e9, "Enter the y-component: ") };
+    double z { getNumber(-1e9, 1e9, "Enter the z-component: ") };
+
     return { x, y, z };
 }
 
 const Vector3& chooseVector(const Vector3& a, const Vector3& b)
 {
-    int which{};
-    do
-    {
-        std::cout << "Choose a vector (1 or 2): ";
-        std::cin >> which;
-
-        if (which != 1 && which != 2)
-        {
-            std::cout << "Invalid number, please try again.\n";
-        }
-    } while (which != 1 && which != 2);
-
+    const int which{ getNumber(1, 2, "Choose a vector (1 or 2): ") };
     return (which == 1) ? a : b;
 }
 
 MenuOption operationMenu()
 {
     constexpr int maxChoice{ static_cast<int>(MenuOption::newVectors) };
-    int choice{};
+    constexpr int minChoice {};
     std::cout << "==================\n";
     std::cout << "  Main Menu  \n";
     std::cout << "==================\n";
@@ -62,12 +54,8 @@ MenuOption operationMenu()
     std::cout << "7. Angle\n";
     std::cout << "8. Normalize\n";
     std::cout << "9. Enter new vectors\n";
-    do
-    {
-        std::cin >> choice;
-        if (choice < 0 || choice > maxChoice)
-            std::cout << "Invalid number, please try again.\n";
-    } while (choice < 0 || choice > maxChoice);
+
+    int choice { getNumber(minChoice, maxChoice, "Enter a number between 0 and 9: ") };
 
     return static_cast<MenuOption>(choice);
 }
@@ -93,9 +81,7 @@ void runOperation(MenuOption choice, const Vector3& a, const Vector3& b)
         }
         case MenuOption::scale:
         {
-            double k{};
-            std::cout << "Enter the scaling factor: ";
-            std::cin >> k;
+            double k { getNumber(-1e9, 1e9, "Enter the scaling factor: ")};
 
             chooseVector(a, b).scale(k).print();
             break;
@@ -160,4 +146,6 @@ int main()
             runOperation(choice, v1, v2);
         }
     } while (choice != MenuOption::exit);
+
+    return 0;
 }
