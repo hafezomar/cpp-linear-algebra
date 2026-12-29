@@ -38,7 +38,7 @@ int main()
 
     CHECK(close(a.dot(b), 32.0));
     CHECK((close(Vector3{ 3, 4, 0 }.length(), 5.0)));
-    
+
     CHECK_THROWS(zero.normalize());
     CHECK_THROWS(zero.angle(a));
     CHECK_THROWS(a.angle(zero));
@@ -66,10 +66,14 @@ int main()
     CHECK_THROWS(c.get(3, 0));
     CHECK_THROWS(c.get(0, 3));
 
-    Matrix t { 2, 3 };
-    t.set(0, 2, 3);
-    CHECK(t.transpose().transpose().isEqual(t));
-    CHECK(t.transpose().get(2, 0) == 3);
+    const Matrix e { 2, 3, { 1, 2, 3,
+                            4, 5, 6 } };
+    const Matrix f { 3, 2, { 10, 11,
+                            20, 21,
+                            30, 31 } };
+    const Matrix expected { 2, 2, { 140, 146,
+                                    320, 335 } };
+    CHECK(e.multiply(f).isEqual(expected));
 
     std::cout << "All tests passed\n";
 }

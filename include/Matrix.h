@@ -26,6 +26,14 @@ public:
     {
     }
 
+    Matrix(std::size_t rows, std::size_t cols,
+       const std::vector<double>& values)
+    : m_rows { rows }, m_cols { cols }, m_data { values } // second constructor for values.
+{
+    if (values.size() != rows * cols)
+        throw std::invalid_argument("Wrong number of values.");
+}
+
     bool isEqual(const Matrix& other) const
     {
         if (m_rows != other.m_rows || m_cols != other.m_cols) {
@@ -78,6 +86,7 @@ public:
             }
             std::cout << '\n';
         }
+        std::cout << '\n';
     }
 
     Matrix add (const Matrix& other) const
@@ -110,5 +119,29 @@ public:
             }
         }
         return transposed;
+    }
+
+    Matrix multiply(const Matrix& other) const
+    {
+        if (m_cols != other.m_rows)
+        {
+            throw std::invalid_argument("Size mismatch: cannot multiply matrices of these sizes.");
+        }
+
+        Matrix multiplication { m_rows, other.m_cols};
+        
+        for (std::size_t i { 0 }; i < m_rows; ++i)
+        {
+            for (std::size_t j { 0 }; j < other.m_cols; ++j)
+            {
+                double sum { };
+                for (std::size_t k { 0 }; k < m_cols; ++k)
+                {
+                    sum += get(i, k) * other.get(k, j);
+                }
+                multiplication.set(i, j, sum);
+            }
+        }
+    return multiplication;
     }
 };
