@@ -66,8 +66,7 @@ public:
             throw std::invalid_argument("Angle undefined for zero-vector.");
         }
 
-        const double cosTheta = std::clamp(dot(other) / (length() * other.length()), -1.0, 1.0);
-        return std::acos(cosTheta);
+        return std::atan2(cross(other).length(), dot(other));
     }
 
     Vector3 normalize() const

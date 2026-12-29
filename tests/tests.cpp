@@ -1,8 +1,10 @@
+// tests.cpp - tests for Vector3 and Matrix
+
 #include "../include/Vector3.h"
 #include "../include/Matrix.h"
 #include <cmath>
-#include <iostream>
 #include <cstdlib>
+#include <iostream>
 
 #define CHECK(cond) \
     if (!(cond)) { std::cout << "FAILED line " << __LINE__ << '\n'; std::exit(1); }
@@ -17,10 +19,43 @@ bool close(double a, double b)
     return std::abs(a - b) < 1e-9;
 }
 
+bool vecClose(const std::vector<double>& a, const std::vector<double>& b)
+{
+    if (a.size() != b.size())
+    {
+        return false;
+    }
+
+    for (std::size_t i { 0 }; i < a.size(); ++i)
+    {
+        if (!close(a[i], b[i]))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool satisfies(const Matrix& A, const std::vector<double>& b, const std::vector<double>& x)
+{
+    for (std::size_t i { 0 }; i < A.rows(); ++i)
+    {
+        double sum { 0.0 };
+        for (std::size_t j { 0 }; j < A.cols(); ++j)
+        {
+            sum += A.get(i, j) * x[j];
+        }
+        if (!close(sum, b[i]))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 int main()
 {
-    // Vector3 tests
-
+    // Vector3: arithmetic and basic properties
     const Vector3 a{ 1, 2, 3 };
     const Vector3 b{ 4, 5, 6 };
     const Vector3 zero{ 0, 0, 0 };
@@ -29,28 +64,29 @@ int main()
     CHECK((a.subtract(b).isEqual({ -3, -3, -3 })));
     CHECK((a.scale(2).isEqual({ 2, 4, 6 })));
     CHECK((a.cross(b).isEqual({ -3, 6, -3 })));
-    CHECK((Vector3{ 3, 4, 0 }.normalize().isEqual({ 0.6, 0.8, 0 })));
-
-    const Vector3 x{ 1, 0, 0 };
-    const Vector3 y{ 0, 1, 0 };
-    CHECK(close(x.angle(y), 1.5707963267948966));
-    CHECK(close((Vector3{ 2, 0, 0 }).angle(Vector3{ 3, 3, 0 }), 0.7853981633974483));
-
     CHECK(close(a.dot(b), 32.0));
     CHECK((close(Vector3{ 3, 4, 0 }.length(), 5.0)));
+    CHECK((Vector3{ 3, 4, 0 }.normalize().isEqual({ 0.6, 0.8, 0 })));
 
+    // Vector3: angles
+    const Vector3 x{ 1, 0, 0 };
+    const Vector3 y{ 0, 1, 0 };
+    CHECK(close(x.angle(y), 1.5707963267948966));                                  // 90 degrees
+    CHECK((close(Vector3{ 2, 0, 0 }.angle(Vector3{ 3, 3, 0 }), 0.7853981633974483))); // 45 degrees
+    CHECK((close(Vector3{ 1, 1, 0 }.angle({ 1, 1.0000001, 0 }), 4.99999975e-8)));     // near-parallel
+    CHECK((close(Vector3{ 1, 0, 0 }.angle({ -1, 0, 0 }), 3.1415926535897932)));       // antiparallel
+
+    // Vector3: invalid input and equality
     CHECK_THROWS(zero.normalize());
     CHECK_THROWS(zero.angle(a));
     CHECK_THROWS(a.angle(zero));
-
     CHECK(!a.isEqual(b));
     CHECK(!x.isEqual(y));
 
-    // Matrix tests
-
+    // Matrix: addition and equality
     Matrix c { 3, 3 };
     Matrix d { 3, 3 };
-    Matrix twobytwo { 2, 2 };
+    const Matrix twoByTwo { 2, 2 };
     c.set(0, 0, 1);
     d.set(2, 2, 3);
     const Matrix sum { c.add(d) };
@@ -60,12 +96,15 @@ int main()
 
     CHECK(c.isEqual(c));
     CHECK(!c.isEqual(d));
-    CHECK(!c.isEqual(twobytwo));
+    CHECK(!c.isEqual(twoByTwo));
 
-    CHECK_THROWS(c.add(twobytwo));
-    CHECK_THROWS(c.get(3, 0));
-    CHECK_THROWS(c.get(0, 3));
+    // Matrix: transpose
+    Matrix t { 2, 3 };
+    t.set(0, 2, 3);
+    CHECK(t.transpose().transpose().isEqual(t));
+    CHECK(t.transpose().get(2, 0) == 3);
 
+    // Matrix: multiplication
     const Matrix e { 2, 3, { 1, 2, 3,
                             4, 5, 6 } };
     const Matrix f { 3, 2, { 10, 11,
@@ -74,6 +113,63 @@ int main()
     const Matrix expected { 2, 2, { 140, 146,
                                     320, 335 } };
     CHECK(e.multiply(f).isEqual(expected));
+
+    // Validation: size mismatches, bad indices, wrong value count
+    CHECK_THROWS(c.add(twoByTwo));
+    CHECK_THROWS(c.get(3, 0));
+    CHECK_THROWS(c.get(0, 3));
+    CHECK_THROWS(e.add(f));
+    CHECK_THROWS(e.multiply(e));
+    CHECK_THROWS((Matrix{ 2, 2, { 1, 2, 3 } }));
+    CHECK_THROWS(c.set(3, 0, 1.0));
+    CHECK_THROWS(c.set(0, 3, 1.0));
+
+    // Vector3: algebraic identities
+    CHECK(a.cross(b).isEqual(b.cross(a).scale(-1)));
+    CHECK(a.cross(a).isEqual(zero));
+    CHECK(close(a.dot(b), b.dot(a)));
+
+    // Numerical edge cases
+    CHECK((close(Vector3{ 1e200, 1e200, 0 }.length() / 1e200, 1.4142135623730951)));
+
+    // Determinants
+
+    const Matrix id3 { 3, 3, { 1, 0, 0,
+                            0, 1, 0,
+                            0, 0, 1 } };
+
+    const Matrix twoByTwo2 { 2, 2, { 1, 2,
+                                    3, 4 } };
+
+    const Matrix swap2 { 2, 2, { 0, 1,
+                                 1, 0 } };
+    const Matrix system { 3, 3, { 2, 1, -1,
+                                 -3, -1, 2,
+                                 -2, 1, 2 } };
+    const Matrix other { 3, 3, { 1, 0, 2,
+                                 0, 3, 1,
+                                 4, 0, 1 } };
+    const Matrix singular { 2, 2, { 1, 2,
+                                    2, 4 } };
+
+    CHECK(close(id3.determinant(), 1.0));
+    CHECK(close(twoByTwo2.determinant(), -2.0));
+    CHECK(close(swap2.determinant(), -1.0));
+    CHECK(close(system.determinant(), -1.0));
+    CHECK(close(other.determinant(), -21.0));
+    CHECK(close(system.multiply(other).determinant(),
+                system.determinant() * other.determinant()));
+    CHECK(close(system.transpose().determinant(), system.determinant()));
+    CHECK_THROWS(singular.determinant());
+
+    // Gaussian elimination
+    const std::vector<double> rhs { 8, -11, -3 };
+    const std::vector<double> z = system.solve(rhs);
+    CHECK((vecClose(z, { 2.0, 3.0, -1.0 })));
+    CHECK(satisfies(system, rhs, z));
+    CHECK((vecClose(swap2.solve({ 3, 5 }), { 5.0, 3.0 })));
+    CHECK(vecClose(id3.solve(rhs), rhs));
+    CHECK_THROWS((singular.solve({ 1, 2 })));
 
     std::cout << "All tests passed\n";
 }
