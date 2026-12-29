@@ -30,7 +30,8 @@ private:
     {
         std::vector<double> rhs;
         int swaps { 0 };
-        double rowProduct { 1.0 }; // 0 means a zero row was found
+        double rowProduct { 1.0 }; // product of row scalings, restores det's original scale
+        bool singular { false };
     };
 
     // shared elimination for solve() and determinant(). Mutates the working
@@ -55,7 +56,7 @@ private:
 
             if (rowMax == 0.0)
             {
-                result.rowProduct = 0.0; // zero row so det is zero, solve throws
+                result.singular = true;
                 return result;
             }
 
@@ -96,7 +97,8 @@ private:
 
             if (best <= pivotTolerance * scale)
             {
-                throw std::runtime_error("Matrix is singular or nearly singular.");
+                result.singular = true;
+                return result;
             }
 
             if (pivot_row != k)
@@ -289,7 +291,7 @@ public:
 
         Matrix a { *this };
         const EliminationResult result { eliminate(a, b) };
-        if (result.rowProduct == 0.0)
+        if (result.singular)
         {
             throw std::runtime_error("Matrix is singular or nearly singular.");
         }
@@ -317,9 +319,10 @@ public:
 
         Matrix a { *this };
         const EliminationResult result { eliminate(a, {}) };
-        if (result.rowProduct == 0.0)
+
+        if (result.singular)
         {
-            return 0.0; // a zero row makes the determinant exactly zero
+            return 0.0;
         }
 
         const double sign { (result.swaps % 2 == 0) ? 1.0 : -1.0 };

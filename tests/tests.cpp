@@ -153,7 +153,13 @@ int main()
                                  4, 0, 1 } };
     const Matrix singular { 2, 2, { 1, 2,
                                     2, 4 } };
-
+    
+    const Matrix dependent3 { 3, 3, { 1, 2, 3,
+                                    2, 4, 6,
+                                    7, 8, 9 } };
+    
+    CHECK(close(dependent3.determinant(), 0.0));
+    CHECK_THROWS((dependent3.solve({ 1, 2, 3 })));
     CHECK(close(id3.determinant(), 1.0));
     CHECK(close(twoByTwo2.determinant(), -2.0));
     CHECK(close(swap2.determinant(), -1.0));
@@ -162,7 +168,7 @@ int main()
     CHECK(close(system.multiply(other).determinant(),
                 system.determinant() * other.determinant()));
     CHECK(close(system.transpose().determinant(), system.determinant()));
-    CHECK_THROWS(singular.determinant());
+    CHECK(close(singular.determinant(), 0.0));
 
     // Gaussian elimination
     const std::vector<double> rhs { 8, -11, -3 };
