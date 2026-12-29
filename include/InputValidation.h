@@ -3,6 +3,7 @@
 #include <limits>
 #include <cstdlib>
 #include <string_view>
+
 inline void ignoreLine()
 {
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
