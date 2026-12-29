@@ -124,6 +124,12 @@ void runOperation(MenuOption choice, const Vector3& a, const Vector3& b)
 
 int main()
 {
+    Matrix a { 3, 2 };
+    a.set(1, 1, 3);
+    a.print();
+    std::cout << '\n';
+    a.transpose().print();
+
     MenuOption choice{};
     std::cout << "First vector:\n";
     Vector3 v1 = getVector3();

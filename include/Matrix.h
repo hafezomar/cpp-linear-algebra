@@ -96,4 +96,19 @@ public:
         }
         return addition;
     }
+
+    Matrix transpose() const
+    {
+        const std::size_t t_rows { m_cols };
+        const std::size_t t_cols { m_rows }; // for readability
+        Matrix transposed { t_rows, t_cols };
+        for (std::size_t i { 0 }; i < t_rows; ++i)
+        {
+            for (std::size_t j { 0 }; j < t_cols; ++j)
+            {
+                transposed.set(i, j, get(j, i)); 
+            }
+        }
+        return transposed;
+    }
 };
