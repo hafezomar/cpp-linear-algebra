@@ -49,6 +49,13 @@ public:
         return { m_x * k, m_y * k, m_z * k };
     }
 
+    // delegating overloads for operators
+    Vector3 operator+(const Vector3& other) const { return add(other); }
+    Vector3 operator-(const Vector3& other) const { return subtract(other); }
+    Vector3 operator*(double s) const { return scale(s); }
+    bool operator==(const Vector3& other) const { return isEqual(other); }
+    bool operator!=(const Vector3& other) const { return !isEqual(other); }
+
     Vector3 cross(const Vector3& other) const
     {
         return { m_y * other.m_z - m_z * other.m_y, -(m_x * other.m_z - m_z * other.m_x), m_x * other.m_y - m_y * other.m_x };
@@ -80,3 +87,8 @@ public:
         return scale(1.0/len);
     }
 };
+
+inline Vector3 operator*(double s, const Vector3& v)
+{
+    return v.scale(s);
+}

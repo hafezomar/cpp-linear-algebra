@@ -3,6 +3,7 @@
 #include <limits>
 #include <cstdlib>
 #include <string_view>
+#include <stdexcept>
 
 inline void ignoreLine()
 {
@@ -22,7 +23,7 @@ T getNumber(T low, T high, std::string_view prompt)
         {
             if (std::cin.eof())
             {
-                std::exit(0);
+                throw std::runtime_error("Input stream closed.");
             }
 
             std::cin.clear();

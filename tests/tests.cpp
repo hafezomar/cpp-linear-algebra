@@ -2,6 +2,7 @@
 
 #include "../include/Vector3.h"
 #include "../include/Matrix.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -16,7 +17,7 @@
 
 bool close(double a, double b)
 {
-    return std::abs(a - b) < 1e-9;
+    return std::abs(a - b) < 1e-9 * std::max({ 1.0, std::abs(a), std::abs(b) });
 }
 
 bool vecClose(const std::vector<double>& a, const std::vector<double>& b)
@@ -55,6 +56,7 @@ bool satisfies(const Matrix& A, const std::vector<double>& b, const std::vector<
 
 int main()
 {
+
     // Vector3: arithmetic and basic properties
     const Vector3 a{ 1, 2, 3 };
     const Vector3 b{ 4, 5, 6 };
@@ -170,6 +172,46 @@ int main()
     CHECK((vecClose(swap2.solve({ 3, 5 }), { 5.0, 3.0 })));
     CHECK(vecClose(id3.solve(rhs), rhs));
     CHECK_THROWS((singular.solve({ 1, 2 })));
+
+    // Row equilibration and scaled tolerance
+    // I'm aware that leaving trailing comments isn't very professional in practice,
+    // but I'd like to say that learning about tolerances was a curse in disguise.
+    // As much as I love the numerical precision of C++.. this was absolute hell! :D
+    const Matrix scaledRow { 2, 2, { 1e20, 1e20,
+                                     1,    2 } };
+    CHECK((vecClose(scaledRow.solve({ 2e20, 3 }), { 1.0, 1.0 })));
+    CHECK(close(scaledRow.determinant(), 1e20));
+
+    const Matrix big { 1, 1, { 1e20 } };
+    CHECK(big.isEqual(Matrix{ 1, 1, { std::nextafter(1e20, 1e21) } }));
+
+    const Matrix empty { 0, 0 };
+    CHECK(close(empty.determinant(), 1.0));
+    const Matrix oneByOne { 1, 1, { 7 } };
+    CHECK(close(oneByOne.determinant(), 7.0));
+    CHECK((vecClose(oneByOne.solve({ 21 }), { 3.0 })));
+
+    const Matrix zeroRow { 2, 2, { 0, 0,
+                                   1, 2 } };
+    CHECK(close(zeroRow.determinant(), 0.0));
+    CHECK_THROWS((zeroRow.solve({ 1, 2 })));
+
+    // swapRows
+    Matrix toSwap { 2, 2, { 1, 2,
+                            3, 4 } };
+    toSwap.swapRows(0, 1);
+    CHECK((toSwap.isEqual(Matrix{ 2, 2, { 3, 4,
+                                           1, 2 } })));
+    CHECK_THROWS(toSwap.swapRows(2, 0));
+
+    // Operator overloads
+    CHECK(c.add(d).isEqual(c + d));
+    CHECK(e.multiply(f).isEqual(e * f));
+    CHECK(c == c);
+    CHECK(c != d);
+    CHECK(a.add(b).isEqual(a + b));
+    CHECK(a.scale(2).isEqual(a * 2.0));
+    CHECK((Vector3{ 2, 0, 0 }.isEqual(2.0 * Vector3{ 1, 0, 0 })));
 
     std::cout << "All tests passed\n";
 }

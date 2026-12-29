@@ -5,12 +5,13 @@
 #include <stdexcept>
 #include <utility>
 #include <algorithm>
+#include <limits>
 
 class Matrix
 {
 private:
-    static constexpr double equalityTolerance { 1e-9 };
-    static constexpr double pivotTolerance { 1e-12 }; // tolerances
+    static constexpr double equalityTolerance { 1e-9 }; // relative tolerance for comparisons
+    static constexpr double pivotTolerance { 10000.0 * std::numeric_limits<double>::epsilon() }; // tolerances
 
     std::size_t m_rows {};
     std::size_t m_cols {};
@@ -19,10 +20,112 @@ private:
     {
         if (i >= m_rows || j >= m_cols)
         {
-            throw std::out_of_range("Index out of range");
+            throw std::out_of_range("Index out of range.");
         }
 
         return i * m_cols + j;
+    }
+
+    struct EliminationResult
+    {
+        std::vector<double> rhs;
+        int swaps { 0 };
+        double rowProduct { 1.0 }; // 0 means a zero row was found
+    };
+
+    // shared elimination for solve() and determinant(). Mutates the working
+    // copy a in place and returns the transformed rhs plus bookkeeping
+    // pass {} for rhs when there is no right-hand side (determinant)
+    EliminationResult eliminate(Matrix& a, const std::vector<double>& rhs) const
+    {
+        const std::size_t n { m_rows };
+        EliminationResult result {};
+        result.rhs = rhs;                       // empty for determinant
+        const bool hasRhs { result.rhs.size() == n };
+
+        // row equilibration; divide each row by its largest magnitude so one
+        // huge row cannot inflate scale and falsely reject good pivots.
+        for (std::size_t i { 0 }; i < n; ++i)
+        {
+            double rowMax { 0.0 };
+            for (std::size_t j { 0 }; j < n; ++j)
+            {
+                rowMax = std::max(rowMax, std::abs(a.get(i, j)));
+            }
+
+            if (rowMax == 0.0)
+            {
+                result.rowProduct = 0.0; // zero row so det is zero, solve throws
+                return result;
+            }
+
+            for (std::size_t j { 0 }; j < n; ++j)
+            {
+                a.set(i, j, a.get(i, j) / rowMax);
+            }
+            if (hasRhs)
+            {
+                result.rhs[i] /= rowMax;
+            }
+            result.rowProduct *= rowMax;
+        }
+
+        double scale { 0.0 }; // scale of the equilibrated matrix (~1.0)
+        for (std::size_t i { 0 }; i < n; ++i)
+        {
+            for (std::size_t j { 0 }; j < n; ++j)
+            {
+                scale = std::max(scale, std::abs(a.get(i, j)));
+            }
+        }
+
+        for (std::size_t k { 0 }; k < n; ++k)
+        {
+            std::size_t pivot_row { k };
+            double best { std::abs(a.get(k, k)) };
+
+            for (std::size_t i { k + 1 }; i < n; ++i)
+            {
+                const double candidate { std::abs(a.get(i, k)) };
+                if (candidate > best)
+                {
+                    best = candidate;
+                    pivot_row = i;
+                }
+            }
+
+            if (best <= pivotTolerance * scale)
+            {
+                throw std::runtime_error("Matrix is singular or nearly singular.");
+            }
+
+            if (pivot_row != k)
+            {
+                a.swapRows(k, pivot_row);
+                if (hasRhs)
+                {
+                    std::swap(result.rhs[k], result.rhs[pivot_row]);
+                }
+                ++result.swaps;
+            }
+
+            for (std::size_t i { k + 1 }; i < n; ++i)
+            {
+                const double factor { a.get(i, k) / a.get(k, k) };
+                a.set(i, k, 0.0);
+
+                for (std::size_t j { k + 1 }; j < n; ++j)
+                {
+                    a.set(i, j, a.get(i, j) - factor * a.get(k, j));
+                }
+                if (hasRhs)
+                {
+                    result.rhs[i] -= factor * result.rhs[k];
+                }
+            }
+        }
+
+        return result;
     }
 
 public:
@@ -65,7 +168,8 @@ public:
                     continue;
                 }
 
-                if (std::abs(a - b) >= equalityTolerance) 
+                if (std::abs(a - b) >=
+                    equalityTolerance * std::max({ 1.0, std::abs(a), std::abs(b) }))
                 {
                     return false;
                 }
@@ -169,67 +273,34 @@ public:
     return multiplication;
     }
 
+    // delegating overloads for operators
+    Matrix operator+(const Matrix& other) const { return add(other); }
+    Matrix operator*(const Matrix& other) const { return multiply(other); }
+    bool operator==(const Matrix& other) const { return isEqual(other); }
+    bool operator!=(const Matrix& other) const { return !isEqual(other); }
+
     std::vector<double> solve(const std::vector<double>& b) const
     {
-        
-        const std::size_t n = m_rows;
+        const std::size_t n { m_rows };
         if (m_cols != n || b.size() != n)
         {
             throw std::invalid_argument("Matrix must be square and match b size.");
         }
 
-        Matrix a = *this;
-
-        double scale { 0.0 }; // finding the scale for pivot tolerance, important (do not remove or mess with)
-        for (std::size_t i { 0 }; i < n; ++i)
+        Matrix a { *this };
+        const EliminationResult result { eliminate(a, b) };
+        if (result.rowProduct == 0.0)
         {
-            for (std::size_t j { 0 }; j < n; ++j)
-            {
-                scale = std::max(scale, std::abs(a.get(i, j)));
-            }
-        }
-
-        std::vector<double> rhs = b;
-        for (std::size_t k = 0; k < n; ++k)
-        {
-            std::size_t pivot_row = k;
-            double best = std::abs(a.get(k, k));
-            for (std::size_t i = k + 1; i < n; ++i)
-            {
-                double candidate = std::abs(a.get(i, k));
-                if (candidate > best)
-                {
-                    best = candidate;
-                    pivot_row = i;
-                }
-            }
-
-            if (best <= pivotTolerance * scale)
-            {
-                throw std::runtime_error("Matrix is singular or nearly singular.");
-            }
-
-            if (pivot_row != k)
-            {
-                a.swapRows(k, pivot_row);
-                std::swap(rhs[k], rhs[pivot_row]);
-            }
-
-            for (std::size_t i = k + 1; i < n; ++i) {
-                double factor = a.get(i, k) / a.get(k, k);
-                a.set(i, k, 0.0);
-                for (std::size_t j = k + 1; j < n; ++j) {
-                    a.set(i, j, a.get(i, j) - factor * a.get(k, j));
-                }
-                rhs[i] -= factor * rhs[k];
-            }
+            throw std::runtime_error("Matrix is singular or nearly singular.");
         }
 
         std::vector<double> x(n, 0.0);
 
-        for (std::size_t idx = n; idx-- > 0;) {
-            double sum = rhs[idx];
-            for (std::size_t j = idx + 1; j < n; ++j) {
+        for (std::size_t idx = n; idx-- > 0;)
+        {
+            double sum { result.rhs[idx] };
+            for (std::size_t j { idx + 1 }; j < n; ++j)
+            {
                 sum -= a.get(idx, j) * x[j];
             }
             x[idx] = sum / a.get(idx, idx);
@@ -239,71 +310,22 @@ public:
 
     double determinant() const
     {
-        const std::size_t n = m_rows;
-
-        if (m_cols != n)
+        if (m_cols != m_rows)
         {
             throw std::invalid_argument("Matrix must be square.");
         }
 
-        Matrix a = *this;
-
-        double scale { 0.0 };
-        for (std::size_t i { 0 }; i < n; ++i)
+        Matrix a { *this };
+        const EliminationResult result { eliminate(a, {}) };
+        if (result.rowProduct == 0.0)
         {
-            for (std::size_t j { 0 }; j < n; ++j)
-            {
-                scale = std::max(scale, std::abs(a.get(i, j)));
-            }
+            return 0.0; // a zero row makes the determinant exactly zero
         }
 
-        int swaps { 0 }; // important for determinant calculation
+        const double sign { (result.swaps % 2 == 0) ? 1.0 : -1.0 };
+        double det { sign * result.rowProduct };
 
-        for (std::size_t k = 0; k < n; ++k)
-        {
-            std::size_t pivot_row = k;
-            double best = std::abs(a.get(k, k));
-
-            for (std::size_t i = k + 1; i < n; ++i)
-            {
-                double candidate = std::abs(a.get(i, k));
-
-                if (candidate > best)
-                {
-                    best = candidate;
-                    pivot_row = i;
-                }
-            }
-
-            if (best <= pivotTolerance * scale)
-            {
-                throw std::runtime_error("Matrix is singular or nearly singular.");
-            }
-
-            if (pivot_row != k)
-            {
-                a.swapRows(k, pivot_row);
-                ++swaps;
-            }
-
-            for (std::size_t i { k + 1 }; i < n; ++i)
-            {
-                double factor = a.get(i, k) / a.get(k, k);
-                a.set(i, k, 0.0);
-
-                for (std::size_t j { k + 1 }; j < n; ++j)
-                {
-                    a.set(i, j,
-                        a.get(i, j) - factor * a.get(k, j));
-                }
-            }
-        }
-
-        double sign { (swaps % 2 == 0) ? 1.0 : -1.0 };
-
-        double det { sign };
-
-        for (std::size_t i { 0 }; i < n; ++i)
+        for (std::size_t i { 0 }; i < m_rows; ++i)
         {
             det *= a.get(i, i);
         }
