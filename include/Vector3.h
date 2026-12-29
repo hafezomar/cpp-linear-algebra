@@ -1,7 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
-#include <cassert>
+#include <stdexcept>
 #include <iostream>
 
 class Vector3
@@ -24,9 +24,9 @@ public:
 
     bool isEqual(const Vector3& o) const
     {
-        return std::abs(m_x - o.m_x) < 1e-9
-            && std::abs(m_y - o.m_y) < 1e-9
-            && std::abs(m_z - o.m_z) < 1e-9;
+        return (m_x == o.m_x || std::abs(m_x - o.m_x) < 1e-9)
+            && (m_y == o.m_y || std::abs(m_y - o.m_y) < 1e-9)
+            && (m_z == o.m_z || std::abs(m_z - o.m_z) < 1e-9);
     }
 
     Vector3 add(const Vector3& other) const
@@ -56,22 +56,28 @@ public:
 
     double length() const
     {
-        return std::sqrt(dot(*this));
+        return std::hypot(m_x, m_y, m_z);
     }
 
     double angle(const Vector3& other) const
     {
-        const double lenProduct = length() * other.length();
-        assert(lenProduct > 0.0 && "angle undefined for zero vector");
+        if (length() <= 0.0 || other.length() <= 0.0)
+        {
+            throw std::invalid_argument("Angle undefined for zero-vector.");
+        }
 
-        const double cosTheta = std::clamp(dot(other) / lenProduct, -1.0, 1.0);
+        const double cosTheta = std::clamp(dot(other) / (length() * other.length()), -1.0, 1.0);
         return std::acos(cosTheta);
     }
 
     Vector3 normalize() const
     {
         const double len = length(); 
-        assert(len > 0.0 && "cannot normalize zero length vector");
+        if (len <= 0)
+        {
+            throw std::invalid_argument("Cannot normalize zero-length vector.");
+        }
+        
         return scale(1.0/len);
     }
 };

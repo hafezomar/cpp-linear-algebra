@@ -1,8 +1,8 @@
 #pragma once
-#include <cassert>
 #include <iostream>
 #include <vector>
 #include <cmath>
+#include <stdexcept>
 
 class Matrix
 {
@@ -12,7 +12,11 @@ private:
     std::vector<double> m_data {};
     std::size_t index(std::size_t i, std::size_t j) const
     {
-        assert(i < m_rows && j < m_cols && "Index out of range");
+        if (i >= m_rows || j >= m_cols)
+        {
+            throw std::out_of_range("Index out of range");
+        }
+
         return i * m_cols + j;
     }
 
@@ -32,12 +36,21 @@ public:
         {
             for (std::size_t j { 0 }; j < m_cols; ++j)
             {
-                if (std::abs(get(i, j) - other.get(i, j)) >= 1e-9)
-                {
+                const double a = get(i, j);
+                const double b = other.get(i, j);
+
+                if (std::isnan(a) || std::isnan(b)) {
+                    return false;
+                }
+
+                if (a == b) {
+                    continue;
+                }
+
+                if (std::abs(a - b) >= 1e-9) {
                     return false;
                 }
             }
-            
         }
         return true;
     }
@@ -69,13 +82,17 @@ public:
 
     Matrix add (const Matrix& other) const
     {
+        if (m_rows != other.m_rows || m_cols != other.m_cols)
+        {
+            throw std::invalid_argument("Size mismatch: both matrices need to be of same size.");
+        }
+
         std::size_t length { m_data.size() };
         Matrix addition {m_rows, m_cols};
-        assert(m_rows == other.m_rows && m_cols == other.m_cols && "Size mismatch: cannot add two matrices of different sizes.");
 
-        for (std::size_t index { 0 }; index < length; ++index)
+        for (std::size_t i { 0 }; i < length; ++i)
         {
-            addition.m_data[index] = m_data[index] + other.m_data[index];
+            addition.m_data[i] = m_data[i] + other.m_data[i];
         }
         return addition;
     }
