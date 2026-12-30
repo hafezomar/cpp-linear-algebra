@@ -43,12 +43,8 @@ public:
         }
 
         double depth = v.z() - m_camera.z();
-        double scale = std::max({
-            std::abs(v.x()),
-            std::abs(v.y()),
-            std::abs(v.z()),
-            std::abs(m_camera.z())
-        });
+        double scale = std::max({std::abs(v.z()), std::abs(m_camera.z())}); // previously, I also used x and y in the scale test.
+                                                                            // but it makes more sense to only include z since depth uses both z's.
 
         if (depth <= depthTolerance * scale)
         {

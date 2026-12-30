@@ -62,7 +62,7 @@ g++ -std=c++17 tests/tests.cpp -o run_tests
 - `Renderer::depthTolerance` uses the same
   `10000 * std::numeric_limits<double>::epsilon()` constant as
   `Matrix::pivotTolerance`, scaled by the largest magnitude among
-  the point's components and the camera's `z`; depth at or behind
+  the point's `z`-component and the camera's `z`; depth at or behind
   that near plane throws `std::invalid_argument`
 - Header-only library in `include/`; the interactive CLI is a demo
 
