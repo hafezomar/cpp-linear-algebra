@@ -13,6 +13,9 @@ with no external math libraries. Work in progress.
   equilibration, and a scaled singularity check
 - `determinant()`: elimination with row-swap sign tracking and
   row-scaling restoration
+- `Renderer` (in progress): perspective projection of a `Vector3`
+  from a camera at `(0, 0, -4)` into a `ProjectedPoint` holding
+  floating-point `row`, `col`, and `depth`; grid drawing comes next
 - Exceptions for invalid input (zero vectors, bad indices, size
   mismatches, singular or nearly singular matrices)
 - Interactive vector calculator with input validation (demo CLI)
@@ -53,6 +56,14 @@ g++ -std=c++17 tests/tests.cpp -o run_tests
 - `length` uses `std::hypot` to avoid overflow; `angle` uses
   `std::atan2(cross.length(), dot)` for stability near 0 and
   180 degrees
+- `Renderer::project()` is a `const` method returning a
+  `ProjectedPoint` value struct; canvas dimensions and camera are
+  members of `Renderer`, while depth is local to each projection
+- `Renderer::depthTolerance` uses the same
+  `10000 * std::numeric_limits<double>::epsilon()` constant as
+  `Matrix::pivotTolerance`, scaled by the largest magnitude among
+  the point's components and the camera's `z`; depth at or behind
+  that near plane throws `std::invalid_argument`
 - Header-only library in `include/`; the interactive CLI is a demo
 
 ## Roadmap
@@ -63,4 +74,10 @@ g++ -std=c++17 tests/tests.cpp -o run_tests
 - [x] Scaled tolerances and row equilibration
 - [ ] Matrix inverse
 - [ ] LU decomposition
-- [ ] 3D software renderer
+- [x] Perspective projection with scaled near-plane checks
+- [ ] 40×20 character grid (`#` per projected point)
+- [ ] Lines and wireframe triangles
+- [ ] `.ppm` image output and z-buffer
+- [ ] Lighting and SDL window
+
+Note: the Roadmap is subject to changes and could be altered in the future.
