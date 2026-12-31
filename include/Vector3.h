@@ -7,9 +7,25 @@
 class Vector3
 {
 private:
+    static constexpr double equalityTolerance { 1e-9 };
+
     double m_x {};
     double m_y {};
     double m_z {};
+    bool close(double a, double b) const
+    {
+        if (std::isnan(a) || std::isnan(b)) // redundant, but for clarity
+        {
+            return false;
+        }
+
+        if (a == b)
+        {
+            return true;
+        }
+
+        return std::abs(a - b) < equalityTolerance * std::max({ 1.0, std::abs(a), std::abs(b) }); // helper from tests
+    }
 
 public:
     Vector3(double x = 0, double y = 0, double z = 0)
@@ -24,9 +40,7 @@ public:
 
     bool isEqual(const Vector3& o) const
     {
-        return (m_x == o.m_x || std::abs(m_x - o.m_x) < 1e-9)
-            && (m_y == o.m_y || std::abs(m_y - o.m_y) < 1e-9)
-            && (m_z == o.m_z || std::abs(m_z - o.m_z) < 1e-9);
+        return (close(m_x, o.m_x) && close(m_y, o.m_y) && close(m_z, o.m_z));
     }
 
     Vector3 add(const Vector3& other) const

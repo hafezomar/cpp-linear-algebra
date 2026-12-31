@@ -24,6 +24,18 @@ private:
     std::size_t height {};
     Vector3 m_camera { 0, 0, -4 }; // this is the viewpoint; we start from (0, 0, -4)
     std::vector<char> m_cells {};
+    void plotCell(long row, long col) // tiny helper
+    {
+        if (row < 0 || col < 0 || row >= static_cast<long>(height) || col >= static_cast<long>(width))
+        {
+            return;
+        }
+
+        std::size_t tRow = static_cast<std::size_t>(row);
+        std::size_t tCol = static_cast<std::size_t>(col);
+
+        m_cells[tRow * width + tCol] = '#';
+    }
 
 public:
     Renderer(std::size_t width, std::size_t height)
@@ -66,15 +78,7 @@ public:
     {
         long rrow = std::lround(p.row);
         long rcol = std::lround(p.col);
-        if (rrow < 0 || rrow >= static_cast<long>(height) || rcol < 0 || rcol >= static_cast<long>(width))
-        {
-            return;
-        }
-
-        std::size_t row { static_cast<std::size_t>(rrow) };
-        std::size_t col { static_cast<std::size_t>(rcol) };
-
-        m_cells[row * width + col] = '#';
+        plotCell(rrow, rcol);
     }
     
     void clear()
@@ -93,5 +97,38 @@ public:
             std::cout << '\n';
         }
         std::cout << '\n';
+    }
+
+    void bresenham(long x0, long y0, long x1, long y1)
+    {
+        long dx = std::abs(x1 - x0);
+        long dy = -std::abs(y1 - y0);
+
+        long sx = (x0 < x1) ? 1 : -1;
+        long sy = (y0 < y1) ? 1 : -1;
+
+        long err = dx + dy;
+
+        while (true)
+        {
+            plotCell(y0, x0); // row, col
+
+            if (x0 == x1 && y0 == y1)
+                break;
+
+            long e2 = 2 * err;
+
+            if (e2 >= dy)
+            {
+                err += dy;
+                x0 += sx;
+            }
+
+            if (e2 <= dx)
+            {
+                err += dx;
+                y0 += sy;
+            }
+        }
     }
 };

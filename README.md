@@ -15,15 +15,19 @@ with no external math libraries. Work in progress.
   row-scaling restoration
 - `Renderer` (in progress): perspective projection of a `Vector3`
   from a camera at `(0, 0, -4)` into a `ProjectedPoint` holding
-  floating-point `row`, `col`, and `depth`; grid drawing comes next
+  floating-point `row`, `col`, and `depth`; a 40×20 character grid
+  with `plot`, `clear`, `print`, and integer Bresenham lines
 - Exceptions for invalid input (zero vectors, bad indices, size
   mismatches, singular or nearly singular matrices)
-- Interactive vector calculator with input validation (demo CLI)
+- Demo CLI programs in `src/` with input validation
 
 ## Build and run
 ```
-g++ -std=c++17 src/main.cpp -o main
-./main
+g++ -std=c++17 src/vector_demo.cpp -o vector_demo
+./vector_demo
+
+g++ -std=c++17 src/renderer_demo.cpp -o renderer_demo
+./renderer_demo
 ```
 
 ## Tests
@@ -46,13 +50,17 @@ g++ -std=c++17 tests/tests.cpp -o run_tests
   row scalings back into the result
 - Partial pivoting picks the largest-magnitude pivot in the
   current column to limit rounding error
-- Two named tolerances: `equalityTolerance` (`1e-9`, relative
-  with a `1.0` floor) for comparisons, and `pivotTolerance`
-  (`10000 * std::numeric_limits<double>::epsilon()`) scaled by
+- `Matrix::pivotTolerance`
+  (`10000 * std::numeric_limits<double>::epsilon()`) is scaled by
   the equilibrated matrix's largest magnitude for singularity
   checks
-- `operator==` and `isEqual()` mean "close within tolerance",
-  not exact floating-point equality
+- `Vector3` and `Matrix` share the same `equalityTolerance` (`1e-9`,
+  relative with a `1.0` floor); `operator==` and `isEqual()` mean
+  "close within tolerance", not exact floating-point equality, and
+  reject NaN components
+- `Renderer::bresenham()` draws gap-free lines with integer-only
+  error accumulation (`dy` negated, `e2 = 2 * err` to avoid halves);
+  off-grid cells are skipped silently
 - `length` uses `std::hypot` to avoid overflow; `angle` uses
   `std::atan2(cross.length(), dot)` for stability near 0 and
   180 degrees
@@ -64,7 +72,7 @@ g++ -std=c++17 tests/tests.cpp -o run_tests
   `Matrix::pivotTolerance`, scaled by the largest magnitude among
   the point's `z`-component and the camera's `z`; depth at or behind
   that near plane throws `std::invalid_argument`
-- Header-only library in `include/`; the interactive CLI is a demo
+- Header-only library in `include/`; the CLIs in `src/` are demos
 
 ## Roadmap
 - [x] Transpose and multiplication
@@ -75,8 +83,9 @@ g++ -std=c++17 tests/tests.cpp -o run_tests
 - [ ] Matrix inverse
 - [ ] LU decomposition
 - [x] Perspective projection with scaled near-plane checks
-- [ ] 40×20 character grid (`#` per projected point)
-- [ ] Lines and wireframe triangles
+- [x] 40×20 character grid (`#` per projected point)
+- [x] Bresenham lines and wireframe cube
+- [ ] Filled triangles and z-buffer
 - [ ] `.ppm` image output and z-buffer
 - [ ] Lighting and SDL window
 
