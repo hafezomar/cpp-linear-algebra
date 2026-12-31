@@ -85,13 +85,21 @@ int main()
     CHECK(!a.isEqual(b));
     CHECK(!x.isEqual(y));
 
-    // Matrix: addition and equality
+    // Matrix: addition, subtraction and equality
     Matrix c { 3, 3 };
     Matrix d { 3, 3 };
+    Matrix sizetest { 4, 5 };
     const Matrix twoByTwo { 2, 2 };
     c.set(0, 0, 1);
     d.set(2, 2, 3);
     const Matrix sum { c.add(d) };
+    const Matrix subtract { c.subtract(d) };
+
+    CHECK(close(subtract.get(0, 0), 1.0));
+    CHECK(close(subtract.get(2, 2), -3.0));
+    CHECK(close(subtract.get(1, 1), 0.0));
+    CHECK_THROWS(c.subtract(sizetest));
+
     CHECK(close(sum.get(0, 0), 1.0));
     CHECK(close(sum.get(2, 2), 3.0));
     CHECK(close(sum.get(1, 1), 0.0));
@@ -212,6 +220,7 @@ int main()
 
     // Operator overloads
     CHECK(c.add(d).isEqual(c + d));
+    CHECK(c.subtract(d).isEqual(c - d));
     CHECK(e.multiply(f).isEqual(e * f));
     CHECK(c == c);
     CHECK(c != d);

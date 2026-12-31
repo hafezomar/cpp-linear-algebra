@@ -228,13 +228,30 @@ public:
         }
 
         std::size_t length { m_data.size() };
-        Matrix addition {m_rows, m_cols};
+        Matrix addition { m_rows, m_cols };
 
         for (std::size_t i { 0 }; i < length; ++i)
         {
             addition.m_data[i] = m_data[i] + other.m_data[i];
         }
         return addition;
+    }
+
+    Matrix subtract(const Matrix& other) const
+    {
+        if (m_rows != other.m_rows || m_cols != other.m_cols)
+        {
+            throw std::invalid_argument("Size mismatch: both matrices need to be of same size.");
+        }
+
+        std::size_t length { m_data.size() };
+        Matrix subtraction { m_rows, m_cols };
+
+        for (std::size_t i { 0 }; i < length; ++i)
+        {
+            subtraction.m_data[i] =  m_data[i] -  other.m_data[i];
+        }
+        return subtraction;
     }
 
     Matrix transpose() const
@@ -278,6 +295,7 @@ public:
 
     // delegating overloads for operators
     Matrix operator+(const Matrix& other) const { return add(other); }
+    Matrix operator-(const Matrix& other) const { return subtract(other); }
     Matrix operator*(const Matrix& other) const { return multiply(other); }
     bool operator==(const Matrix& other) const { return isEqual(other); }
     bool operator!=(const Matrix& other) const { return !isEqual(other); }

@@ -1,7 +1,7 @@
 #include "../include/Vector3.h"
-#include "../include/Matrix.h"
 #include "../include/InputValidation.h"
 #include <iostream>
+#include <string>
 
 constexpr double pi{ 3.14159265358979323846 };
 
@@ -38,24 +38,9 @@ MenuOption operationMenu()
 {
     constexpr int maxChoice{ static_cast<int>(MenuOption::newVectors) };
     constexpr int minChoice {};
-    std::cout << "==================\n";
-    std::cout << "  Main Menu  \n";
-    std::cout << "==================\n";
-    std::cout << std::endl;
+    printMenuVec();
 
-    std::cout << "Choose an option below:\n";
-    std::cout << "0. Exit\n";
-    std::cout << "1. Add\n";
-    std::cout << "2. Subtract\n";
-    std::cout << "3. Dot product\n";
-    std::cout << "4. Scale\n";
-    std::cout << "5. Cross product\n";
-    std::cout << "6. Length of a vector\n";
-    std::cout << "7. Angle\n";
-    std::cout << "8. Normalize\n";
-    std::cout << "9. Enter new vectors\n";
-
-    int choice { getNumber(minChoice, maxChoice, "Enter a number between 0 and 9: ") };
+    int choice { getNumber(minChoice, maxChoice, "Enter a number between " + std::to_string(minChoice) + " and " + std::to_string(maxChoice) + ": ") };
 
     return static_cast<MenuOption>(choice);
 }
@@ -66,12 +51,12 @@ void runOperation(MenuOption choice, const Vector3& a, const Vector3& b)
     {
         case MenuOption::add:
         {
-            a.add(b).print();
+            (a + b).print();
             break;
         }
         case MenuOption::subtract:
         {
-            a.subtract(b).print();
+            (a - b).print();
             break;
         }
         case MenuOption::dot:
@@ -83,7 +68,7 @@ void runOperation(MenuOption choice, const Vector3& a, const Vector3& b)
         {
             double k { getNumber(-1e9, 1e9, "Enter the scaling factor: ")};
 
-            chooseVector(a, b).scale(k).print();
+            (chooseVector(a, b) * k).print();
             break;
         }
         case MenuOption::cross:
@@ -119,8 +104,13 @@ void runOperation(MenuOption choice, const Vector3& a, const Vector3& b)
                 target.normalize().print();
             break;
         }
+        case MenuOption::newVectors:
+        case MenuOption::exit: // main handles them
+        break;
     }
 }
+
+
 
 int main()
 {
