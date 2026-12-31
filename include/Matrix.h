@@ -197,7 +197,8 @@ public:
     {
         for (std::size_t i { 0 }; i < m_rows; ++i)
         {
-            for (std::size_t j { 0 }; j < m_cols; ++j ) {
+            for (std::size_t j { 0 }; j < m_cols; ++j ) 
+            {
                 if (j > 0) 
                 {
                     std::cout << ' ';
