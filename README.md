@@ -7,7 +7,7 @@ with no external math libraries. Work in progress.
 - `Vector3`: add, subtract, scale, dot, cross, length, angle,
   normalize, tolerance-based comparison, operator overloads
 - `Matrix`: construction (empty or from values), element access,
-  add, multiply, transpose, row swapping, tolerance-based
+  add, subtract, multiply, transpose, row swapping, tolerance-based
   comparison, print, operator overloads
 - `solve(b)`: Gaussian elimination with partial pivoting, row
   equilibration, and a scaled singularity check
@@ -25,6 +25,9 @@ with no external math libraries. Work in progress.
 ```
 g++ -std=c++17 src/vector_demo.cpp -o vector_demo
 ./vector_demo
+
+g++ -std=c++17 src/matrix_demo.cpp -o matrix_demo
+./matrix_demo
 
 g++ -std=c++17 src/renderer_demo.cpp -o renderer_demo
 ./renderer_demo
@@ -86,7 +89,7 @@ g++ -std=c++17 tests/tests.cpp -o run_tests
 - [x] 40×20 character grid (`#` per projected point)
 - [x] Bresenham lines and wireframe cube
 - [ ] Filled triangles and z-buffer
-- [ ] `.ppm` image output and z-buffer
+- [ ] `.ppm` image output
 - [ ] Lighting and SDL window
 
 Note: the Roadmap is subject to changes and could be altered in the future.
