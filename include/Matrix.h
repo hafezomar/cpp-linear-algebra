@@ -12,6 +12,7 @@ class Matrix
 private:
     static constexpr double equalityTolerance { 1e-9 }; // relative tolerance for comparisons
     static constexpr double pivotTolerance { 10000.0 * std::numeric_limits<double>::epsilon() }; // tolerances
+    static constexpr double eigenTolerance { 1e-6 }; // tolerance for eigenvalue convergence
 
     std::size_t m_rows {};
     std::size_t m_cols {};
@@ -353,5 +354,120 @@ public:
         }
 
         return det;
+    }
+
+    static std::vector<double> normalize(const std::vector<double>& v) // helper for power iteration
+    {
+        double length { 0.0 };
+        for (double x : v)
+        {
+            length = std::hypot(length, x);
+        }
+
+        if (!std::isfinite(length) || length <= 0.0)
+        {
+            throw std::invalid_argument("Cannot normalize zero-length vector.");
+        }
+
+        std::vector<double> normalized(v.size());
+        for (std::size_t i { 0 }; i < v.size(); ++i)
+        {
+            normalized[i] = v[i] / length;
+        }
+        return normalized;
+    }
+
+    static double dot(const std::vector<double>& a, const std::vector<double>& b) // helper for power iteration
+    {
+        if (a.size() != b.size())
+        {
+            throw std::invalid_argument("Vector dimension mismatch");
+        }
+
+        double result { 0.0 };
+
+        for (std::size_t i { 0 }; i < a.size(); ++i)
+        {
+            result += a[i] * b[i];
+        }
+
+        return result;
+    }
+
+    std::vector<double> multiply(const std::vector<double>& v) const // helper for power iteration
+    {
+        if (v.size() != m_cols)
+        {
+            throw std::invalid_argument("Vector dimension mismatch");
+        }
+
+        std::vector<double> result(m_rows, 0.0);
+
+        for (std::size_t i { 0 }; i < m_rows; ++i)
+        {
+            for (std::size_t j { 0 }; j < m_cols; ++j)
+            {
+                result[i] += get(i, j) * v[j];
+            }
+        }
+        return result;
+    }
+
+  
+
+    using EigenResult = std::pair<double, std::vector<double>>; // pair of eigenvalue and eigenvector
+
+    // was quite fun learning about this algorithm, I never took eigenvalues in my linear algebra class, so thank you 3Blue1Brown
+    EigenResult powerIteration(std::vector<double> v, std::size_t maxIterations = 1000) const
+    {
+        if (m_rows != m_cols)
+        {
+            throw std::invalid_argument("Matrix must be square.");
+        }
+
+        if (v.size() != m_rows)
+        {
+            throw std::invalid_argument("Initial vector size must match matrix dimension.");
+        }
+
+        double length = 0.0;
+        for (double x : v)
+        {
+            length = std::hypot(length, x);
+        }
+
+        if (!(std::isfinite(length)) || length <= 0.0)
+        {
+            throw std::invalid_argument("Initial vector must be finite and non-zero.");
+        }
+
+        v = normalize(v);
+
+        for (std::size_t i { 0 }; i < maxIterations; ++i)
+        {
+            // multiply matrix by vector
+            std::vector<double> Av = multiply(v);
+
+            // calculate eigenvalue
+            double lambda = dot(v, Av);
+
+            // check whether Av = lambda * v
+            double error { 0.0 };
+
+            for (std::size_t j { 0 }; j < v.size(); ++j)
+            {
+                error = std::hypot(error, Av[j] - lambda * v[j]);
+            }
+
+            if (error <= eigenTolerance * std::max(1.0, std::abs(lambda)))
+            {
+                return { lambda, v };
+            }
+
+            // normalize the new vector
+            v = normalize(Av);
+        }
+
+        throw std::runtime_error("Power iteration did not converge.");
     }
 };

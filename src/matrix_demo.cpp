@@ -13,7 +13,8 @@ enum class MenuOption
     multiply = 4,
     determinant = 5,
     solve = 6,
-    newMatrices = 7
+    eigenvalue = 7,
+    newMatrices = 8
 };
 
 const Matrix& chooseMatrix(const Matrix& a, const Matrix& b)
@@ -99,6 +100,19 @@ void runOperation(MenuOption choice, const Matrix& a, const Matrix& b)
                 for (std::size_t i { 0 }; i < solution.size(); ++i)
                 {
                     std::cout << "x[" << i + 1 << "] = " << solution[i] << '\n';
+                }
+                break;
+            }
+            case MenuOption::eigenvalue:
+            {
+                const Matrix& eigenTarget { chooseMatrix(a, b) };
+                std::vector<double> initialVector(eigenTarget.rows(), 1.0); // starting vector for power iteration
+                auto [eigenvalue, eigenvector] = eigenTarget.powerIteration(initialVector);
+                std::cout << "Dominant Eigenvalue: " << eigenvalue << '\n';
+                std::cout << "Corresponding Eigenvector:\n";
+                for (std::size_t i { 0 }; i < eigenvector.size(); ++i)
+                {
+                    std::cout << "v[" << i + 1 << "] = " << eigenvector[i] << '\n';
                 }
                 break;
             }
