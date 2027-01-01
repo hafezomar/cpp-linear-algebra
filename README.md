@@ -13,6 +13,8 @@ with no external math libraries. Work in progress.
   equilibration, and a scaled singularity check
 - `determinant()`: elimination with row-swap sign tracking and
   row-scaling restoration
+- `powerIteration()`: dominant eigenvalue and eigenvector via power
+  iteration, with a Rayleigh quotient and a scaled residual check
 - `Renderer` (in progress): perspective projection of a `Vector3`
   from a camera at `(0, 0, -4)` into a `ProjectedPoint` holding
   floating-point `row`, `col`, and `depth`; a 40×20 character grid
